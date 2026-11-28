@@ -1,34 +1,28 @@
-from pydantic import BaseModel, Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
 import os
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
+
+class Settings:
+    """Application settings."""
+    ENV: str = os.environ.get("ENV", "development")
+    DEBUG: bool = os.environ.get("DEBUG", "True").lower() == "true"
+    DATABASE_URL: str = os.environ.get(
+        "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost/ott_aggregator"
     )
-    ENV: str = "development"
-    DEBUG: bool = True
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost/ott_aggregator"
-    REDIS_URL: str = "redis://localhost:6379/0"
-    SECRET_KEY: str = ""
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REDIS_URL: str = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+    SECRET_KEY: str = os.environ.get("SECRET_KEY", "change-this-secret-key-in-production")
+    ALGORITHM: str = os.environ.get("ALGORITHM", "HS256")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
+
 
 class DevelopmentConfig(Settings):
-    ENV: str = "development"
-    DEBUG: bool = True
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost/ott_aggregator"
-    REDIS_URL: str = "redis://localhost:6379/0"
-    SECRET_KEY: str = ""
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    """Development configuration."""
+    pass
+
 
 class ProductionConfig(Settings):
+    """Production configuration."""
     ENV: str = "production"
     DEBUG: bool = False
-    DATABASE_URL: str = ""
-    REDIS_URL: str = ""
-    SECRET_KEY: str = ""
-    ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
+
+settings = Settings()

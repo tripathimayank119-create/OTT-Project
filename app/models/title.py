@@ -3,7 +3,7 @@ from sqlalchemy import (
     DateTime, ForeignKey, Text, Index
 )
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 from app.database.base import Base
 
 
@@ -18,10 +18,10 @@ class Title(Base):
     rating = Column(Float, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
     is_featured = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.now(timezone.utc))
     updated_at = Column(
-        DateTime, default=datetime.utcnow,
-        onupdate=datetime.utcnow
+        DateTime, default=datetime.now(timezone.utc),
+        onupdate=datetime.now(timezone.utc)
     )
 
     genre_id = Column(Integer, ForeignKey("genres.id"), nullable=True)

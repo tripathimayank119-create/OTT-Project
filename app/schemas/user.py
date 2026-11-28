@@ -1,5 +1,5 @@
 from ..database.base import Base
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from typing import Optional, Dict, Any
 from datetime import datetime
 
@@ -17,8 +17,7 @@ class UserRead(BaseModel):
     is_superuser: bool
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class UserLogin(BaseModel):
     email: EmailStr

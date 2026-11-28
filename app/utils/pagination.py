@@ -28,7 +28,7 @@ def paginate(
     total: int = 0
 ) -> Dict[str, Any]:
     """Paginate a list of items."""
-    total_pages = (total + limit - 1) // limit if total else 1
+    total_pages = (total + limit - 1) // limit if total > 0 else 0
     return {
         "items": items[skip:skip + limit],
         "total": total,

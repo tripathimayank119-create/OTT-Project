@@ -1,0 +1,22 @@
+from pydantic import BaseModel, Field
+
+
+class GenreBase(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: str = Field(default=None, max_length=500)
+
+
+class GenreCreate(GenreBase):
+    pass
+
+
+class GenreRead(GenreBase):
+    id: int
+    
+    class Config:
+        from_attributes = True
+
+
+class GenreUpdate(BaseModel):
+    name: str = Field(default=None, max_length=100)
+    description: str = Field(default=None, max_length=500)
