@@ -83,6 +83,7 @@ class TitleRepository:
         title = self.model(**title_data)
         self.session.add(title)
         await self.session.flush()
+        await self.session.commit()
         await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)
         return title
 
@@ -99,6 +100,7 @@ class TitleRepository:
             for key, value in title_data.items():
                 setattr(title, key, value)
             await self.session.flush()
+            await self.session.commit()
             await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)
         return title
     

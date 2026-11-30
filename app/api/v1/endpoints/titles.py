@@ -22,7 +22,7 @@ async def create_title(
     """Create a new title (movie/TV show)."""
     repo = TitleRepository(session)
     # Create title without genre/platform IDs first, then handle relationships
-    title_dict = title_data.dict(exclude={"genre_ids", "platform_ids"})
+    title_dict = title_data.model_dump(exclude={"genre_ids", "platform_ids"})
     title = await repo.create(title_dict)
     
     # Handle genre relationships if provided
