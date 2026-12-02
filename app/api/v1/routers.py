@@ -8,11 +8,10 @@ from app.api.v1.endpoints import (
     genres,
     platforms,
     sync,
+    search,
 )
 
-
 api_router = APIRouter()
-
 
 # Authentication
 api_router.include_router(auth.router)
@@ -25,7 +24,10 @@ api_router.include_router(titles.router)
 api_router.include_router(genres.router)
 api_router.include_router(platforms.router)
 
-# Background Catalogue Synchronization
+# Search
+api_router.include_router(search.router)
+
+# Catalogue Synchronization
 api_router.include_router(sync.router)
 
 
