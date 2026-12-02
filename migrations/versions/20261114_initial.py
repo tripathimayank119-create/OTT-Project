@@ -57,7 +57,7 @@ def upgrade() -> None:
         sa.Column("original_title", sa.String(255), nullable=True),
         sa.Column("description", sa.Text(), nullable=True),
         sa.Column("release_year", sa.Integer(), nullable=True),
-        sa.Column("rating", sa.Float(), nullable=True),
+        sa.Column("rating", sa.Numeric(precision=10, scale=2), nullable=True),
         sa.Column("duration_minutes", sa.Integer(), nullable=True),
         sa.Column("is_featured", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),

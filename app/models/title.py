@@ -1,7 +1,7 @@
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean,
-    DateTime, ForeignKey, Text, Index
+    Column, Integer, String, DateTime, ForeignKey, Text, Index, Boolean
 )
+from sqlalchemy import Numeric
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from app.database.base import Base
@@ -15,7 +15,7 @@ class Title(Base):
     original_title = Column(String(255), nullable=True)
     description = Column(Text, nullable=True)
     release_year = Column(Integer, nullable=True)
-    rating = Column(Float, nullable=True)
+    rating = Column(Numeric(precision=10, scale=2), nullable=True)
     duration_minutes = Column(Integer, nullable=True)
     is_featured = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.now(timezone.utc))
