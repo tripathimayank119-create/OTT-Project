@@ -1,7 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import DevelopmentConfig
+from app.tasks.sync_tasks import sync_ott_data
 from app.api.v1.routers import include_routers
 
 # Initialize FastAPI app
@@ -34,3 +34,10 @@ async def health_check() -> dict:
         "service": "ott-content-aggregator-api",
         "version": "1.0.0",
     }
+
+
+@app.post("/sync/start")
+async def start_sync(background_tasks: BackgroundTasks) -> dict:
+    """Start background data synchronization."""
+    background_tasks.add_task(sync_ott_data)
+    return {"message": "Sync task started in background"}

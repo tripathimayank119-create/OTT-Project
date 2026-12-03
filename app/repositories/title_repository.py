@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
+from sqlalchemy.orm import selectinload, joinedload
 from typing import List, Optional, Dict, Any
 
 from app.database.base import Base
@@ -53,7 +54,7 @@ class TitleRepository:
             ids = [int(tid) for tid in cached.split(",") if tid]
             return [Title(id=tid) for tid in ids] if ids else []
         
-        stmt = select(self.model).options(selectinload(self.model.genre), selectinload(self.model.platform))
+        stmt = select(self.model)
         
         if query:
             stmt = stmt.where(
@@ -70,6 +71,10 @@ class TitleRepository:
         if release_year is not None:
             stmt = stmt.where(self.model.release_year == release_year)
         
+        stmt = stmt.options(
+            joinedload(self.model.genre), joinedload(self.model.platform)
+        )
+        
         result = await self.session.execute(stmt)
         titles = result.scalars().unique().all()
         
@@ -80,9 +85,28 @@ class TitleRepository:
         """Create a new title and invalidate search cache."""
         # Invalidate search caches since the dataset changed
         await self.cache.invalidate("search:*")
+        genre_ids = title_data.pop("genre_ids", None)
+        platform_ids = title_data.pop("platform_ids", None)
         title = self.model(**title_data)
         self.session.add(title)
         await self.session.flush()
+        await self.session.commit()
+        # Handle genre relationships
+        if genre_ids:
+            from sqlalchemy import select
+            from app.models.genre import Genre
+            for genre_id in genre_ids:
+                genre = await session.get(Genre, genre_id)
+                if genre:
+                    title.genre.append(genre)
+        # Handle platform relationships
+        if platform_ids:
+            from sqlalchemy import select
+            from app.models.platform import Platform
+            for platform_id in platform_ids:
+                platform = await session.get(Platform, platform_id)
+                if platform:
+                    title.platform.append(platform)
         await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)
         return title
 
@@ -99,6 +123,7 @@ class TitleRepository:
             for key, value in title_data.items():
                 setattr(title, key, value)
             await self.session.flush()
+            await self.session.commit()
             await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)
         return title
     
