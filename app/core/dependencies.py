@@ -2,7 +2,7 @@
 from typing import Optional
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,10 +11,8 @@ from app.database.session import get_session
 from app.repositories.user_repository import UserRepository
 
 
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/auth/login",
-    auto_error=False,
-)
+# Swagger will now accept an existing Bearer JWT token.
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 async def get_db_session():
@@ -24,10 +22,10 @@ async def get_db_session():
 
 
 async def get_current_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     session: AsyncSession = Depends(get_db_session),
 ):
-    """Validate JWT and retrieve the user by database ID."""
+    """Return the authenticated user or reject the request."""
 
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -35,14 +33,15 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
 
-    if not token:
+    if credentials is None:
         raise credentials_exception
 
     try:
+        token = credentials.credentials
         payload = decode_access_token(token)
-        subject = payload.get("sub")
 
-        if not subject:
+        subject = payload.get("sub")
+        if subject is None:
             raise credentials_exception
 
         user_id = int(subject)
@@ -63,15 +62,15 @@ async def get_current_user(
 
 
 async def get_optional_current_user(
-    token: Optional[str] = Depends(oauth2_scheme),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     session: AsyncSession = Depends(get_db_session),
 ):
     """Return the authenticated user or None."""
 
-    if not token:
+    if credentials is None:
         return None
 
     try:
-        return await get_current_user(token, session)
+        return await get_current_user(credentials, session)
     except HTTPException:
         return None
