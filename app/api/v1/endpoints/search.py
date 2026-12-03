@@ -6,6 +6,11 @@ from app.database.session import get_session
 from app.repositories.title_repository import TitleRepository
 from app.schemas.title import TitleRead
 from app.services.search_service import SearchService
+from app.services.cache_service import CacheService
+
+
+cache = CacheService()
+
 
 router = APIRouter(prefix="/search", tags=["Search"])
 
@@ -21,9 +26,9 @@ async def search_titles(
     rating_min: Optional[float] = None,
     rating_max: Optional[float] = None,
 ) -> List[TitleRead]:
-    """Advanced search with multiple filters."""
-    service = SearchService(session)
-    results = await service.advanced_search(
+    """Advanced search with multiple filters and cache support."""
+    repo = TitleRepository(session)
+    results = await repo.search_advanced(
         query=query,
         genre_id=genre_id,
         platform_id=platform_id,
