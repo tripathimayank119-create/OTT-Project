@@ -40,6 +40,82 @@ class TitleRepository:
         )
         return result.scalars().all()
 
+    async def _build_search_stmt(
+        self,
+        query: str,
+        genre_id: Optional[int],
+        platform_id: Optional[int],
+        release_year_min: Optional[int],
+        release_year_max: Optional[int],
+        rating_min: Optional[float],
+        rating_max: Optional[float],
+    ):
+        """Build the search statement with filters."""
+        stmt = select(self.model)
+        
+        if query:
+            stmt = stmt.where(
+                self.model.title.ilike(f"%{query}%")
+                | self.model.original_title.ilike(f"%{query}%")
+            )
+        
+        if genre_id is not None:
+            stmt = stmt.join(self.model.genre).where(Genre.id == genre_id)
+        
+        if platform_id is not None:
+            stmt = stmt.join(self.model.platform).where(Platform.id == platform_id)
+        
+        if release_year_min is not None:
+            stmt = stmt.where(self.model.release_year >= release_year_min)
+        
+        if release_year_max is not None:
+            stmt = stmt.where(self.model.release_year <= release_year_max)
+        
+        if rating_min is not None:
+            stmt = stmt.where(self.model.rating >= rating_min)
+        
+        if rating_max is not None:
+            stmt = stmt.where(self.model.rating <= rating_max)
+        
+        stmt = stmt.options(
+            joinedload(self.model.genre), joinedload(self.model.platform)
+        )
+        
+        return stmt
+
+    async def search_advanced(
+        self,
+        query: str = "",
+        genre_id: Optional[int] = None,
+        platform_id: Optional[int] = None,
+        release_year_min: Optional[int] = None,
+        release_year_max: Optional[int] = None,
+        rating_min: Optional[float] = None,
+        rating_max: Optional[float] = None,
+    ) -> List[Title]:
+        """Advanced search with multiple filters and cache support."""
+        cache_key = f"search_advanced:{query}:{genre_id}:{platform_id}:{release_year_min}:{release_year_max}:{rating_min}:{rating_max}"
+        cached = await self.cache.get(cache_key)
+        if cached:
+            ids = [int(tid) for tid in cached.split(",") if tid]
+            return [Title(id=tid) for tid in ids] if ids else []
+        
+        stmt = await self._build_search_stmt(
+            query=query,
+            genre_id=genre_id,
+            platform_id=platform_id,
+            release_year_min=release_year_min,
+            release_year_max=release_year_max,
+            rating_min=rating_min,
+            rating_max=rating_max,
+        )
+        
+        result = await self.session.execute(stmt)
+        titles = result.scalars().unique().all()
+        
+        await self.cache.set(cache_key, ",".join(str(t.id) for t in titles), expire_seconds=300)
+        return titles
+
     async def search(
         self,
         query: str = "",
@@ -96,7 +172,7 @@ class TitleRepository:
             from sqlalchemy import select
             from app.models.genre import Genre
             for genre_id in genre_ids:
-                genre = await session.get(Genre, genre_id)
+                genre = await self.session.get(Genre, genre_id)
                 if genre:
                     title.genre.append(genre)
         # Handle platform relationships
@@ -104,7 +180,7 @@ class TitleRepository:
             from sqlalchemy import select
             from app.models.platform import Platform
             for platform_id in platform_ids:
-                platform = await session.get(Platform, platform_id)
+                platform = await self.session.get(Platform, platform_id)
                 if platform:
                     title.platform.append(platform)
         await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)

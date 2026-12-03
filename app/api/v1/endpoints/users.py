@@ -55,20 +55,17 @@ async def update_me(
     user_repo = UserRepository(session)
     
     # Update user email if provided
-    if user_data.email is not None:
-        existing_user = await user_repo.get_by_email(user_data.email)
-        if existing_user and existing_user.id != current_user.get("id"):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered",
-            )
-        current_user["email"] = user_data.email
+    user = await user_repo.update(current_user.get("id"), email=user_data.email)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
     
-    # Note: password update would require additional verification
     return UserRead(
-        id=current_user.get("id", 1),
-        email=current_user.get("email", "user@example.com"),
-        is_active=True,
-        is_superuser=False,
-        created_at=None,
+        id=user.id,
+        email=user.email,
+        is_active=user.is_active,
+        is_superuser=user.is_superuser,
+        created_at=user.created_at,
     )

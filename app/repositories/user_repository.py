@@ -38,3 +38,15 @@ class UserRepository:
         """Get all users."""
         result = await self.session.execute(select(self.model))
         return result.scalars().all()
+
+    async def update(self, user_id: int, email: Optional[str] = None) -> Optional[User]:
+        """Update user email."""
+        user = await self.get_by_id(user_id)
+        if user:
+            if email is not None:
+                user.email = email
+            self.session.add(user)
+            await self.session.flush()
+            await self.session.commit()
+            await self.session.refresh(user)
+        return user
