@@ -46,13 +46,12 @@ class CacheService:
             return False
     
     async def invalidate(self, key: str) -> bool:
-        """Invalidate cache key or pattern."""
+        """Invalidate cache key or pattern using SCAN to avoid blocking Redis."""
         await self._ensure_redis()
         try:
             if "*" in key:
-                keys = await self.redis_client.keys(key)
-                if keys:
-                    await self.redis_client.delete(*keys)
+                async for k in self.redis_client.scan_iter(key):
+                    await self.redis_client.delete(k)
                 return True
             await self.redis_client.delete(key)
             return True

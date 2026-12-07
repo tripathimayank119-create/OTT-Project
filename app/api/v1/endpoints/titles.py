@@ -21,7 +21,7 @@ async def create_title(
 ) -> TitleRead:
     """Create a new title (movie/TV show)."""
     repo = TitleRepository(session)
-    title = await repo.create(title_data.model_dump())
+    title = await repo.create(title_data.model_dump(by_alias=True))
     
     await session.refresh(title)
     return title

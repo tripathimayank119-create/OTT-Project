@@ -7,10 +7,10 @@ from app.services.sync_service import SyncService
 
 async def sync_ott_data() -> Dict[str, Any]:
     """Background task to synchronize OTT platform data."""
+    result = {"synced": 0}
     async for session in get_session():
         sync_service = SyncService(session)
         result = await sync_service.sync_titles()
-        break
     return {
         "synced": result.get("synced", 0),
         "message": "OTT synchronization completed in background",

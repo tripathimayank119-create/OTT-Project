@@ -7,7 +7,7 @@ load_dotenv()
 class Settings:
     """Application settings."""
     ENV: str = os.environ.get("ENV", "development")
-    DEBUG: bool = os.environ.get("DEBUG", "True").lower() == "true"
+    DEBUG: bool = os.environ.get("DEBUG", "False").lower() == "true"
     DATABASE_URL: str = os.environ.get(
         "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost/ott_aggregator"
     )
