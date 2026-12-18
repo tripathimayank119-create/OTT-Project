@@ -1,5 +1,6 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
 
@@ -27,15 +28,15 @@ async def get_current_user(
     )
     try:
         payload = decode_access_token(token)
-        user_id: str = payload.get("sub")
-        if user_id is None:
+        subject: str = payload.get("sub")
+        if subject is None:
             raise credentials_exception
     except JWTError:
         raise credentials_exception
     
     from app.repositories.user_repository import UserRepository
     user_repo = UserRepository(session)
-    user = await user_repo.get_by_id(int(user_id))
+    user = await user_repo.get_by_email(subject)
     if not user:
         raise credentials_exception
     return {"id": str(user.id), "email": user.email}

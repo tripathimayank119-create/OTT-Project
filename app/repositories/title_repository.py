@@ -24,21 +24,41 @@ class TitleRepository:
             from app.schemas.title import TitleRead
             return TitleRead.model_validate_json(cached)
         result = await self.session.execute(
-            select(self.model).where(self.model.id == title_id)
+            select(self.model)
+            .options(
+                joinedload(self.model.genre),
+                joinedload(self.model.platform),
+            )
+            .where(self.model.id == title_id)
         )
-        title = result.scalar_one_or_none()
+        title = result.unique().scalar_one_or_none()
         if title:
-            await self.cache.set(cache_key, title.model_dump_json(), expire_seconds=300)
+            await self._cache_title(title)
         return title
+
+    async def _cache_title(self, title: Title) -> None:
+        """Serialize a title to cache, ignoring cache failures."""
+        try:
+            from app.schemas.title import TitleRead
+            data = TitleRead.model_validate(title).model_dump_json()
+            await self.cache.set(f"title:{title.id}", data, expire_seconds=300)
+        except Exception:
+            pass
 
     async def get_all(
         self, skip: int = 0, limit: int = 100
     ) -> List[Title]:
         """Get all titles with pagination."""
         result = await self.session.execute(
-            select(self.model).offset(skip).limit(limit)
+            select(self.model)
+            .options(
+                joinedload(self.model.genre),
+                joinedload(self.model.platform),
+            )
+            .offset(skip)
+            .limit(limit)
         )
-        return result.scalars().all()
+        return result.unique().scalars().all()
 
     async def _build_search_stmt(
         self,
@@ -98,7 +118,19 @@ class TitleRepository:
         cached = await self.cache.get(cache_key)
         if cached:
             ids = [int(tid) for tid in cached.split(",") if tid]
-            return [Title(id=tid) for tid in ids] if ids else []
+            if not ids:
+                return []
+            result = await self.session.execute(
+                select(self.model)
+                .options(
+                    joinedload(self.model.genre),
+                    joinedload(self.model.platform),
+                )
+                .where(self.model.id.in_(ids))
+            )
+            titles = result.unique().all()
+            order = {tid: i for i, tid in enumerate(ids)}
+            return sorted(titles, key=lambda t: order.get(t.id, 0))
         
         stmt = await self._build_search_stmt(
             query=query,
@@ -128,7 +160,19 @@ class TitleRepository:
         cached = await self.cache.get(cache_key)
         if cached:
             ids = [int(tid) for tid in cached.split(",") if tid]
-            return [Title(id=tid) for tid in ids] if ids else []
+            if not ids:
+                return []
+            result = await self.session.execute(
+                select(self.model)
+                .options(
+                    joinedload(self.model.genre),
+                    joinedload(self.model.platform),
+                )
+                .where(self.model.id.in_(ids))
+            )
+            titles = result.unique().all()
+            order = {tid: i for i, tid in enumerate(ids)}
+            return sorted(titles, key=lambda t: order.get(t.id, 0))
         
         stmt = select(self.model)
         
@@ -161,29 +205,18 @@ class TitleRepository:
         """Create a new title and invalidate search cache."""
         # Invalidate search caches since the dataset changed
         await self.cache.invalidate("search:*")
-        genre_ids = title_data.pop("genre_ids", None)
-        platform_ids = title_data.pop("platform_ids", None)
+        genre_ids = title_data.pop("genre_ids", None) or []
+        platform_ids = title_data.pop("platform_ids", None) or []
+        # The titles table stores a single genre/platform FK per title
+        if genre_ids:
+            title_data["genre_id"] = genre_ids[0]
+        if platform_ids:
+            title_data["platform_id"] = platform_ids[0]
         title = self.model(**title_data)
         self.session.add(title)
         await self.session.flush()
         await self.session.commit()
-        # Handle genre relationships
-        if genre_ids:
-            from sqlalchemy import select
-            from app.models.genre import Genre
-            for genre_id in genre_ids:
-                genre = await self.session.get(Genre, genre_id)
-                if genre:
-                    title.genre.append(genre)
-        # Handle platform relationships
-        if platform_ids:
-            from sqlalchemy import select
-            from app.models.platform import Platform
-            for platform_id in platform_ids:
-                platform = await self.session.get(Platform, platform_id)
-                if platform:
-                    title.platform.append(platform)
-        await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)
+        await self._cache_title(title)
         return title
 
     async def update(self, title_id: int, title_data: Dict[str, Any]) -> Optional[Title]:
@@ -196,12 +229,33 @@ class TitleRepository:
         )
         title = result.scalar_one_or_none()
         if title:
+            genre_ids = title_data.pop("genre_ids", None)
+            platform_ids = title_data.pop("platform_ids", None)
+            if genre_ids:
+                title.genre_id = genre_ids[0]
+            if platform_ids:
+                title.platform_id = platform_ids[0]
             for key, value in title_data.items():
                 setattr(title, key, value)
             await self.session.flush()
             await self.session.commit()
-            await self.cache.set(f"title:{title.id}", title.model_dump_json(), expire_seconds=300)
+            await self._cache_title(title)
         return title
+
+    async def delete(self, title_id: int) -> bool:
+        """Delete a title and invalidate relevant caches."""
+        result = await self.session.execute(
+            select(self.model).where(self.model.id == title_id)
+        )
+        title = result.scalar_one_or_none()
+        if not title:
+            return False
+        await self.session.delete(title)
+        await self.session.flush()
+        await self.session.commit()
+        await self.cache.invalidate(f"title:{title_id}")
+        await self.cache.invalidate("search:*")
+        return True
     
 
 
@@ -214,3 +268,32 @@ class TitleRepository:
         """Get all platforms."""
         result = await self.session.execute(select(Platform))
         return result.scalars().all()
+
+    async def create_genre(self, genre_data: Dict[str, Any]) -> Optional[Genre]:
+        """Create a genre; returns None if the name already exists."""
+        existing = await self.session.execute(
+            select(Genre).where(Genre.name == genre_data["name"])
+        )
+        if existing.scalar_one_or_none():
+            return None
+        genre = Genre(**genre_data)
+        self.session.add(genre)
+        await self.session.commit()
+        await self.session.refresh(genre)
+        return genre
+
+    async def create_platform(self, platform_data: Dict[str, Any]) -> Optional[Platform]:
+        """Create a platform; returns None if name or slug already exists."""
+        existing = await self.session.execute(
+            select(Platform).where(
+                (Platform.name == platform_data["name"])
+                | (Platform.slug == platform_data["slug"])
+            )
+        )
+        if existing.scalar_one_or_none():
+            return None
+        platform = Platform(**platform_data)
+        self.session.add(platform)
+        await self.session.commit()
+        await self.session.refresh(platform)
+        return platform

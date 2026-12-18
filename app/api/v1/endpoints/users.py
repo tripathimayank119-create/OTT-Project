@@ -13,14 +13,23 @@ router = APIRouter(prefix="/users", tags=["Users"])
 @router.get("/me", response_model=UserRead)
 async def get_me(
     current_user: dict = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
 ) -> UserRead:
     """Get current authenticated user profile."""
+    from app.repositories.user_repository import UserRepository
+    user_repo = UserRepository(session)
+    user = await user_repo.get_by_email(current_user["email"])
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
     return UserRead(
-        id=current_user.get("id", 1),
-        email=current_user.get("email", "user@example.com"),
-        is_active=True,
-        is_superuser=False,
-        created_at=None,
+        id=user.id,
+        email=user.email,
+        is_active=user.is_active,
+        is_superuser=user.is_superuser,
+        created_at=user.created_at,
     )
 
 

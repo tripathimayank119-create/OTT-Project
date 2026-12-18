@@ -16,3 +16,16 @@ async def sync_ott_data() -> Dict[str, Any]:
         "message": "OTT synchronization completed in background",
         "source": "multiple_ott_platforms",
     }
+
+
+async def force_sync_ott_data() -> Dict[str, Any]:
+    """Background task to force a full OTT platform data synchronization."""
+    result = {"synced": 0}
+    async for session in get_session():
+        sync_service = SyncService(session)
+        result = await sync_service.force_sync()
+    return {
+        "synced": result.get("synced", 0),
+        "message": "Force OTT synchronization completed in background",
+        "source": "multiple_ott_platforms",
+    }

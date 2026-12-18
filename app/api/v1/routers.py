@@ -1,33 +1,25 @@
 from fastapi import APIRouter
 
-# Authentication router
-auth_router = APIRouter(prefix="/auth", tags=["Authentication"])
+from app.api.v1.endpoints import auth as auth_endpoints
+from app.api.v1.endpoints import users as users_endpoints
+from app.api.v1.endpoints import titles as titles_endpoints
+from app.api.v1.endpoints import genres as genres_endpoints
+from app.api.v1.endpoints import platforms as platforms_endpoints
+from app.api.v1.endpoints import search as search_endpoints
+from app.api.v1.endpoints import sync as sync_endpoints
 
-# Users router
-users_router = APIRouter(prefix="/users", tags=["Users"])
+# All endpoints are mounted under the /api/v1 prefix
+api_router = APIRouter(prefix="/api/v1")
 
-# Titles router
-titles_router = APIRouter(prefix="/titles", tags=["Titles"])
+api_router.include_router(auth_endpoints.router)
+api_router.include_router(users_endpoints.router)
+api_router.include_router(titles_endpoints.router)
+api_router.include_router(genres_endpoints.router)
+api_router.include_router(platforms_endpoints.router)
+api_router.include_router(search_endpoints.router)
+api_router.include_router(sync_endpoints.router)
 
-# Genres router
-genres_router = APIRouter(prefix="/genres", tags=["Genres"])
 
-# Platforms router
-platforms_router = APIRouter(prefix="/platforms", tags=["Platforms"])
-
-# Search router
-search_router = APIRouter(prefix="/search", tags=["Search"])
-
-# Sync router
-sync_router = APIRouter(prefix="/sync", tags=["Background"])
-
-# Register all routers at api/v1 level
 def include_routers(app):
     """Include all API routers into the FastAPI app."""
-    app.include_router(auth_router)
-    app.include_router(users_router)
-    app.include_router(titles_router)
-    app.include_router(genres_router)
-    app.include_router(platforms_router)
-    app.include_router(search_router)
-    app.include_router(sync_router)
+    app.include_router(api_router)
