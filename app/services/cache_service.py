@@ -2,6 +2,8 @@ from typing import Optional, List, Any
 import redis.asyncio as redis
 import logging
 
+from app.core.config import settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -10,7 +12,7 @@ class CacheService:
     
     def __init__(self):
         try:
-            self.redis_client = redis.from_url("redis://localhost:6379/0", decode_responses=True)
+            self.redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
         except Exception:
             self.redis_client = None
     

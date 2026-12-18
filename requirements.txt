@@ -19,3 +19,6 @@ python-jose[cryptography]>=3.3.0
 
 # Utilities
 python-dotenv>=1.0.0
+
+# Migrations
+alembic>=1.12.0

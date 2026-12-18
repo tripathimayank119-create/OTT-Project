@@ -1,0 +1,27 @@
+﻿# Render Blueprint for the OTT Content Aggregator API.
+# Deploy from the GitHub repo: Render Dashboard -> New + Blueprint.
+services:
+  - type: postgres
+    name: ott-aggregator
+    plan: free
+
+  - type: web
+    name: ott-content-aggregator-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ott-aggregator
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALGORITHM
+        value: HS256
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "30"
+      # Set to your Redis instance (e.g., Upstash) to enable caching.
+      - key: REDIS_URL
+        sync: false
+    plan: free

@@ -1,0 +1,16 @@
+Week 3 Task Completed - Search and Redis Advanced Search
+
+Changed file: app/api/v1/endpoints/search.py
+
+Added support for advanced search parameters:
+- genre_id (Optional[int])
+- platform_id (Optional[int])
+- release_year_min (Optional[int])
+- release_year_max (Optional[int])
+- rating_min (Optional[float])
+- rating_max (Optional[float])
+
+The endpoint now delegates to SearchService.advanced_search() which uses
+TitleRepository.search_advanced() with full SQLAlchemy filtering.
+
+All 37 tests pass (17 unit + 20 integration).
