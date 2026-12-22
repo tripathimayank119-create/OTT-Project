@@ -1,20 +1,26 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Index
-from sqlalchemy.orm import relationship
+"""Platform model."""
+
 from datetime import datetime, timezone
+from typing import List
+
+from sqlalchemy import DateTime, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database.base import Base
 
 
 class Platform(Base):
     __tablename__ = "platforms"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(100), nullable=False, unique=True)
-    slug = Column(String(100), nullable=False, unique=True)
-    description = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.now(timezone.utc))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    slug: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, index=True)
+    logo_url: Mapped[str] = mapped_column(String(512), nullable=True)
+    website_url: Mapped[str] = mapped_column(String(512), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
 
-    titles = relationship("Title", back_populates="platform")
-
-    __table_args__ = (
-        Index("ix_platforms_slug", "slug"),
+    titles: Mapped[List["Title"]] = relationship(
+        "Title", secondary="title_platforms", back_populates="platforms"
     )

@@ -1,31 +1,43 @@
-import os
-from dotenv import load_dotenv
+from typing import List
 
-load_dotenv()
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings:
-    """Application settings."""
-    ENV: str = os.environ.get("ENV", "development")
-    DEBUG: bool = os.environ.get("DEBUG", "False").lower() == "true"
-    DATABASE_URL: str = os.environ.get(
-        "DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost/ott_aggregator"
+class Settings(BaseSettings):
+    """Application settings, loaded from environment variables / .env."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
     )
-    REDIS_URL: str = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
-    SECRET_KEY: str = os.environ.get("SECRET_KEY", "change-this-secret-key-in-production")
-    ALGORITHM: str = os.environ.get("ALGORITHM", "HS256")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "30"))
 
-
-class DevelopmentConfig(Settings):
-    """Development configuration."""
-    pass
-
-
-class ProductionConfig(Settings):
-    """Production configuration."""
-    ENV: str = "production"
+    APP_NAME: str = "ott-content-aggregator-api"
+    ENVIRONMENT: str = "development"
     DEBUG: bool = False
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/ott_aggregator"
+    REDIS_URL: str = "redis://localhost:6379/0"
+    REDIS_SOCKET_TIMEOUT: float = 1.0
+    CREATE_TABLES_ON_STARTUP: bool = False
+    SECRET_KEY: str = "change-this-secret-key-in-production"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    TMDB_API_KEY: str = ""
+    TMDB_TIMEOUT: int = 10
+    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://localhost:8000"]
+    RATE_LIMIT_LOGIN: int = 5
+    RATE_LIMIT_LOGIN_WINDOW: int = 60
+    RATE_LIMIT_REGISTER: int = 5
+    RATE_LIMIT_REGISTER_WINDOW: int = 60
 
 
 settings = Settings()
+
+
+def validate_settings() -> None:
+    """Fail fast when required production secrets are missing."""
+    if settings.ENVIRONMENT == "production" and settings.SECRET_KEY in ("", "change-this-secret-key-in-production"):
+        raise RuntimeError(
+            "SECRET_KEY must be set when ENVIRONMENT=production"
+        )

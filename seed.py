@@ -5,22 +5,20 @@ Usage: python seed.py
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.database.base import Base
 from app.models.user import User
 from app.models.genre import Genre
 from app.models.platform import Platform
 from app.models.title import Title
-from passlib.context import CryptContext
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 GENRES = [
-    ("Action", "Explosions, chases and fight scenes"),
-    ("Comedy", "Made to make you laugh"),
-    ("Drama", "Character-driven stories"),
-    ("Sci-Fi", "Science fiction and futuristic worlds"),
-    ("Thriller", "Suspense that keeps you on the edge"),
-    ("Documentary", "Non-fiction real-world stories"),
+    ("Action", "action", "Explosions, chases and fight scenes"),
+    ("Comedy", "comedy", "Made to make you laugh"),
+    ("Drama", "drama", "Character-driven stories"),
+    ("Sci-Fi", "sci-fi", "Science fiction and futuristic worlds"),
+    ("Thriller", "thriller", "Suspense that keeps you on the edge"),
+    ("Documentary", "documentary", "Non-fiction real-world stories"),
 ]
 
 PLATFORMS = [
@@ -32,30 +30,30 @@ PLATFORMS = [
 ]
 
 TITLES = [
-    # (title, year, rating, minutes, genre, platform, featured, description)
-    ("Stranger Things", 2016, 8.7, 51, "Sci-Fi", "netflix", True,
+    # (title, year, rating, genre, platform, description)
+    ("Stranger Things", 2016, 8.7, "Sci-Fi", "netflix",
      "When a young boy vanishes, a small town uncovers a mystery involving secret experiments."),
-    ("The Midnight Chase", 2021, 7.9, 118, "Thriller", "prime-video", False,
+    ("The Midnight Chase", 2021, 7.9, "Thriller", "prime-video",
      "A detective races against the clock to stop a killer who only strikes at midnight."),
-    ("Galaxy Bound", 2023, 8.2, 132, "Sci-Fi", "disney-plus", True,
+    ("Galaxy Bound", 2023, 8.2, "Sci-Fi", "disney-plus",
      "A crew of misfits must pilot an old ship across uncharted space to save their home world."),
-    ("Laugh Track", 2020, 7.1, 96, "Comedy", "hulu", False,
+    ("Laugh Track", 2020, 7.1, "Comedy", "hulu",
      "A washed-up sitcom writer gets one last shot at a comeback special."),
-    ("Crown of Embers", 2019, 8.9, 58, "Drama", "hbo-max", True,
+    ("Crown of Embers", 2019, 8.9, "Drama", "hbo-max",
      "A royal family fractures as a succession crisis threatens to ignite a civil war."),
-    ("Steel Monsoon", 2018, 7.4, 124, "Action", "netflix", False,
+    ("Steel Monsoon", 2018, 7.4, "Action", "netflix",
      "An ex-special forces operative returns home to face a crime syndicate."),
-    ("Deep Blue Secrets", 2022, 8.0, 90, "Documentary", "prime-video", False,
+    ("Deep Blue Secrets", 2022, 8.0, "Documentary", "prime-video",
      "Marine biologists uncover an untouched ecosystem beneath the Arctic ice."),
-    ("Paper Planets", 2024, 7.6, 105, "Drama", "disney-plus", False,
+    ("Paper Planets", 2024, 7.6, "Drama", "disney-plus",
      "Two estranged siblings rebuild their family observatory after a devastating storm."),
-    ("The Last Roast", 2017, 7.2, 99, "Comedy", "hbo-max", False,
+    ("The Last Roast", 2017, 7.2, "Comedy", "hbo-max",
      "A celebrity chef loses everything and must run a failing small-town cafe."),
-    ("Night Circuit", 2025, 8.4, 117, "Action", "hulu", True,
+    ("Night Circuit", 2025, 8.4, "Action", "hulu",
      "A underground racer uncovers a conspiracy wired into the city's power grid."),
-    ("Silent Orbit", 2021, 7.8, 101, "Thriller", "netflix", False,
+    ("Silent Orbit", 2021, 7.8, "Thriller", "netflix",
      "An astronaut stranded on a derelict station hears a voice that shouldn't exist."),
-    ("Wild Chronicle", 2023, 8.6, 45, "Documentary", "disney-plus", False,
+    ("Wild Chronicle", 2023, 8.6, "Documentary", "disney-plus",
      "A year in the lives of the last snow leopards of the Himalayas."),
 ]
 
@@ -69,35 +67,32 @@ def main() -> None:
             print("Database already seeded, skipping.")
             return
 
-        genres = {name: Genre(name=name, description=desc) for name, desc in GENRES}
-        platforms = {
-            slug: Platform(name=name, slug=slug, description=desc)
-            for name, slug, desc in PLATFORMS
-        }
+        genres = {slug: Genre(name=name, slug=slug) for name, slug, _desc in GENRES}
+        platforms = {slug: Platform(name=name, slug=slug) for name, slug, _desc in PLATFORMS}
         session.add_all(genres.values())
         session.add_all(platforms.values())
         session.flush()
 
-        for title, year, rating, minutes, genre, platform, featured, desc in TITLES:
-            session.add(
-                Title(
-                    title=title,
-                    description=desc,
-                    release_year=year,
-                    rating=rating,
-                    duration_minutes=minutes,
-                    is_featured=featured,
-                    genre_id=genres[genre].id,
-                    platform_id=platforms[platform].id,
-                )
+        for title, year, rating, genre, platform, desc in TITLES:
+            item = Title(
+                title=title,
+                description=desc,
+                release_year=year,
+                rating=rating,
+                content_type="movie",
             )
+            item.genres.append(genres[genre])
+            item.platforms.append(platforms[platform])
+            session.add(item)
 
         session.add(
             User(
+                username="demo",
                 email="demo@example.com",
-                hashed_password=pwd_context.hash("demo1234"),
+                hashed_password=hash_password("demo1234"),
                 is_active=True,
-                is_superuser=True,
+                is_verified=True,
+                role="admin",
             )
         )
         session.commit()

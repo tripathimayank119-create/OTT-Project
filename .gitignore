@@ -23,4 +23,10 @@ venv/
 
 # OS
 .DS_Store
-```
+
+# Databases and logs
+*.db
+*.log
+.pytest_cache/
+
+

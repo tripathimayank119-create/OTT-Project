@@ -1,19 +1,24 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Index
-from sqlalchemy.orm import relationship
+"""Genre model."""
+
 from datetime import datetime, timezone
+from typing import List
+
+from sqlalchemy import DateTime, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database.base import Base
 
 
 class Genre(Base):
     __tablename__ = "genres"
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(100), nullable=False, unique=True)
-    description = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.now(timezone.utc))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    slug: Mapped[str] = mapped_column(String(100), nullable=False, unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
 
-    titles = relationship("Title", back_populates="genre")
-
-    __table_args__ = (
-        Index("ix_genres_name", "name"),
+    titles: Mapped[List["Title"]] = relationship(
+        "Title", secondary="title_genres", back_populates="genres"
     )
