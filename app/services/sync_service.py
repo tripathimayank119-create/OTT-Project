@@ -1,130 +1,114 @@
-from typing import List, Dict, Any
+"""Synchronization service: pull from the provider and upsert titles idempotently."""
+
+from typing import Dict, List, Optional
+
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+
+from app.integrations.base_provider import ExternalGenre
+from app.integrations.provider_factory import get_provider
+from app.repositories.genre_repository import GenreRepository
 from app.repositories.title_repository import TitleRepository
-from app.models.title import Title
-from app.models.genre import Genre
-from app.models.platform import Platform
+
+
+def image_url(path: Optional[str]) -> Optional[str]:
+    if not path:
+        return None
+    if path.startswith("http"):
+        return path
+    return f"https://image.tmdb.org/t/p{path}"
 
 
 class SyncService:
-    """Background synchronization service for OTT platform data."""
-    
     def __init__(self, session: AsyncSession):
         self.session = session
         self.title_repo = TitleRepository(session)
-    
-    async def sync_titles(self) -> Dict[str, Any]:
-        """Sync titles from external OTT platforms."""
-        # Get current titles count
-        current_titles = await self.title_repo.get_all()
-        
-        # Simulate fetching from external OTT platforms
-        # In a real implementation, this would call external APIs like Netflix, Hulu, etc.
-        external_titles = [
-            {"title": "Stranger Things", "original_title": "Stranger Things", "description": "A sci-fi horror series", "release_year": 2016, "rating": 8.7, "duration_minutes": 55, "is_featured": True, "genre_ids": [1, 2], "platform_ids": [1]},
-            {"title": "The Crown", "original_title": "The Crown", "description": "Historical drama about the British royal family", "release_year": 2016, "rating": 8.6, "duration_minutes": 60, "is_featured": False, "genre_ids": [3], "platform_ids": [1]},
-            {"title": "Squid Game", "original_title": "Squid Game", "description": "Survival game series", "release_year": 2021, "rating": 8.0, "duration_minutes": 60, "is_featured": True, "genre_ids": [2], "platform_ids": [2]},
-        ]
-        
-        synced_count = 0
-        for ext_title in external_titles:
-            # Check if title already exists
-            result = await self.session.execute(
-                select(Title).where(Title.title == ext_title["title"])
+        self.genre_repo = GenreRepository(session)
+        self.provider = get_provider()
+
+    async def _load_genres(self) -> Dict[str, int]:
+        """Ensure external genres exist and return slug -> id."""
+        external_genres = await self.provider.fetch_genres()
+        slug_to_id: Dict[str, int] = {}
+        for g in external_genres:
+            existing = await self.genre_repo.get_by_slug(g.slug)
+            if existing is None:
+                existing = await self.genre_repo.create(g.name, g.slug)
+            slug_to_id[g.slug] = existing.id
+        return slug_to_id
+
+    def _resolve_genre_ids(self, genre_ids: List[int], external_genres: List[ExternalGenre], slug_to_id: Dict[str, int]) -> List[int]:
+        id_to_slug = {g.external_id: g.slug for g in external_genres}
+        resolved = []
+        for gid in genre_ids:
+            slug = id_to_slug.get(str(gid))
+            if slug is not None and slug in slug_to_id:
+                resolved.append(slug_to_id[slug])
+        return resolved
+
+    async def _upsert_title(self, data: dict, genre_ids: List[int]) -> str:
+        existing = await self.title_repo.get_by_external_id(data["external_id"])
+        if existing is None:
+            await self.title_repo.create(
+                {
+                    "external_id": data["external_id"],
+                    "title": data["title"],
+                    "description": data["description"],
+                    "content_type": data["content_type"],
+                    "release_year": data["release_year"],
+                    "rating": data["rating"],
+                    "poster_url": image_url(data.get("poster_url")),
+                    "backdrop_url": image_url(data.get("backdrop_url")),
+                    "language": data.get("language"),
+                },
+                genre_ids=genre_ids,
             )
-            existing = result.scalar_one_or_none()
-            if existing:
-                continue
-            
-            # Create new title
-            title = Title(
-                title=ext_title["title"],
-                original_title=ext_title["original_title"],
-                description=ext_title["description"],
-                release_year=ext_title["release_year"],
-                rating=ext_title["rating"],
-                duration_minutes=ext_title["duration_minutes"],
-                is_featured=ext_title["is_featured"],
-            )
-            self.session.add(title)
-            await self.session.flush()
-            
-            # Handle genre relationships
-            if ext_title.get("genre_ids"):
-                for genre_id in ext_title["genre_ids"]:
-                    genre = await self.session.get(Genre, genre_id)
-                    if genre:
-                        title.genre.append(genre)
-            
-            # Handle platform relationships
-            if ext_title.get("platform_ids"):
-                for platform_id in ext_title["platform_ids"]:
-                    platform = await self.session.get(Platform, platform_id)
-                    if platform:
-                        title.platform.append(platform)
-            
-            synced_count += 1
-        
-        await self.session.commit()
-        
-        return {
-            "synced": synced_count,
-            "message": "Sync completed",
-            "source": "external_ott_platforms",
-        }
-    
-    async def force_sync(self) -> Dict[str, Any]:
-        """Force full synchronization of all titles."""
-        # Clear all titles and related data
-        await self.session.execute(select(Title).delete())
-        await self.session.flush()
-        await self.session.commit()
-        
-        # Simulate fetching from external OTT platforms
-        external_titles = [
-            {"title": "Stranger Things", "original_title": "Stranger Things", "description": "A sci-fi horror series", "release_year": 2016, "rating": 8.7, "duration_minutes": 55, "is_featured": True, "genre_ids": [1, 2], "platform_ids": [1]},
-            {"title": "The Crown", "original_title": "The Crown", "description": "Historical drama about the British royal family", "release_year": 2016, "rating": 8.6, "duration_minutes": 60, "is_featured": False, "genre_ids": [3], "platform_ids": [1]},
-            {"title": "Squid Game", "original_title": "Squid Game", "description": "Survival game series", "release_year": 2021, "rating": 8.0, "duration_minutes": 60, "is_featured": True, "genre_ids": [2], "platform_ids": [2]},
-            {"title": "Wednesday", "original_title": "Wednesday", "description": "Mysterious teenager at Nevermore Academy", "release_year": 2022, "rating": 8.1, "duration_minutes": 60, "is_featured": False, "genre_ids": [1], "platform_ids": [3]},
-            {"title": "Bridgerton", "original_title": "Bridgerton", "description": "Romantic drama in Regency era London", "release_year": 2020, "rating": 7.3, "duration_minutes": 60, "is_featured": True, "genre_ids": [3], "platform_ids": [1]},
-        ]
-        
-        synced_count = 0
-        for ext_title in external_titles:
-            # Create new title
-            title = Title(
-                title=ext_title["title"],
-                original_title=ext_title["original_title"],
-                description=ext_title["description"],
-                release_year=ext_title["release_year"],
-                rating=ext_title["rating"],
-                duration_minutes=ext_title["duration_minutes"],
-                is_featured=ext_title["is_featured"],
-            )
-            self.session.add(title)
-            await self.session.flush()
-            
-            # Handle genre relationships
-            if ext_title.get("genre_ids"):
-                for genre_id in ext_title["genre_ids"]:
-                    genre = await self.session.get(Genre, genre_id)
-                    if genre:
-                        title.genre.append(genre)
-            
-            # Handle platform relationships
-            if ext_title.get("platform_ids"):
-                for platform_id in ext_title["platform_ids"]:
-                    platform = await self.session.get(Platform, platform_id)
-                    if platform:
-                        title.platform.append(platform)
-            
-            synced_count += 1
-        
-        await self.session.commit()
-        
-        return {
-            "synced": synced_count,
-            "message": "Force sync completed",
-            "source": "external_ott_platforms",
-        }
+            return "created"
+        for attr in (
+            "title",
+            "description",
+            "release_year",
+            "rating",
+            "poster_url",
+            "backdrop_url",
+            "language",
+            "content_type",
+        ):
+            if attr in data:
+                setattr(existing, attr, data[attr])
+        await self.title_repo.update(existing.id, {}, genre_ids=genre_ids, platform_ids=None)
+        return "updated"
+
+    async def sync(self) -> Dict[str, int]:
+        """Run a full synchronization from the configured provider."""
+        if self.provider is None:
+            return {"status": "skipped", "message": "No provider configured"}
+        counts = {"movies": 0, "tv": 0, "genres": 0, "details": 0}
+        external_genres = await self.provider.fetch_genres()
+        slug_to_id = await self._load_genres()
+        id_to_slug = {g.external_id: g.slug for g in external_genres}
+
+        async def process(items, counter: str) -> None:
+            for item in items:
+                genre_ids = self._resolve_genre_ids(item.genre_ids, external_genres, slug_to_id)
+                result = await self._upsert_title(item.model_dump(), genre_ids)
+                if result == "created":
+                    counts[counter] += 1
+
+        movie_popular = await self.provider.fetch_popular_movies()
+        movie_trending = await self.provider.fetch_trending_movies()
+        tv_shows = await self.provider.fetch_tv_shows()
+
+        await process(movie_popular, "movies")
+        await process(movie_trending, "movies")
+        await process(tv_shows, "tv")
+
+        if movie_popular:
+            try:
+                detail = await self.provider.fetch_movie_details(movie_popular[0].external_id)
+                await self._upsert_title(detail.model_dump(), [])
+                counts["details"] += 1
+            except Exception:
+                pass
+
+        counts["genres"] = len(external_genres)
+        return counts

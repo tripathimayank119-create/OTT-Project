@@ -12,7 +12,7 @@ High-performance asynchronous REST API that aggregates movies and TV shows from 
 - **Alembic**: Database migration tool
 - **Redis**: In-memory data structure store for caching
 - **JWT Authentication**: JSON Web Tokens for secure authentication
-- **Passlib**: Password hashing library
+- **Argon2**: Password hashing library (argon2-cffi)
 - **HTTPX**: Asynchronous HTTP client for API requests and testing
 - **Pytest**: Testing framework
 - **Docker and Docker Compose**: Containerization and orchestration

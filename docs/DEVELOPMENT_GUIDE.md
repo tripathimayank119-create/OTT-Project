@@ -10,8 +10,8 @@
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/your-username/ott-content-aggregator-api.git
-cd ott-content-aggregator-api
+git clone https://github.com/tripathimayank119-create/OTT-Project.git
+cd OTT-Project
 ```
 
 ### 2. Create Development Branch

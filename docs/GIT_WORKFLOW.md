@@ -29,10 +29,10 @@ main
 #### 1. Cloning the Repository
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/ott-content-aggregator-api.git
+git clone https://github.com/tripathimayank119-create/OTT-Project.git
 
 # Change to project directory
-cd ott-content-aggregator-api
+cd OTT-Project
 
 # Add upstream remote if forked
 git remote add upstream https://github.com/original-owner/ott-content-aggregator-api.git
@@ -152,8 +152,8 @@ git push origin feature/authentication
 
 ```bash
 # Clone repository
-git clone https://github.com/your-username/ott-content-aggregator-api.git
-cd ott-content-aggregator-api
+git clone https://github.com/tripathimayank119-create/OTT-Project.git
+cd OTT-Project
 
 # Create development branch
 git checkout -b development origin/development
