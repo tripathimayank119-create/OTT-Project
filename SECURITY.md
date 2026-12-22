@@ -38,7 +38,7 @@ If you discover a security vulnerability in this project, please report it respo
 - Use parameterized queries to prevent SQL injection
 - Validate and sanitize all user inputs
 - Use HTTPS for all external API calls
-- Store passwords with bcrypt/passlib hashing
+- Store passwords with Argon2 hashing
 - Keep dependencies updated
 
 ### Dependencies
@@ -55,7 +55,7 @@ If you discover a security vulnerability in this project, please report it respo
 
 ## Current Security Measures
 
-- Password hashing with Passlib/bcrypt
+- Password hashing with Argon2 (argon2-cffi)
 - JWT token-based authentication
 - Environment variable configuration for secrets
 - No hardcoded credentials in source code

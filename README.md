@@ -5,7 +5,7 @@ A high-performance asynchronous OTT Content Aggregator API built with FastAPI, P
 ## Project Structure
 
 ```
-ott-content-aggregator-api/
+OTT-Project/
 ├── app/                    # Source code
 │   ├── main.py            # FastAPI application entry point
 │   ├── core/              # Core configuration and security
@@ -14,23 +14,30 @@ ott-content-aggregator-api/
 │   ├── schemas/           # Pydantic v2 models for request/response
 │   ├── services/          # Business logic layer
 │   ├── repositories/      # Data access layer
-│   └── tasks/             # Background tasks
-├── tests/                 # pytest test suite
+│   ├── integrations/      # External OTT platform providers
+│   ├── middleware/         # Request ID and logging middleware
+│   └── workers/           # Celery app and background tasks
+├── tests/                 # pytest test suite (45 tests)
 ├── migrations/            # Alembic database migrations
+├── frontend/              # React SPA (served by FastAPI)
+├── docs/                  # Documentation
 ├── .env.example           # Environment variable examples
 ├── requirements.txt       # Python dependencies
 ├── pyproject.toml         # Project configuration
-└── Dockerfile             # Container configuration
+├── Dockerfile             # Container configuration
+├── docker-compose.yml     # Local multi-service stack
+└── render.yaml            # Render deployment config
 ```
 
 ## Technology Stack
 
 - **Framework**: FastAPI (Python 3.12+)
-- **Database**: PostgreSQL (async via asyncpg)
+- **Database**: PostgreSQL (async via asyncpg), SQLite for tests
 - **ORM**: SQLAlchemy 2.0 (async)
 - **Validation**: Pydantic v2
-- **Authentication**: JWT (python-jose) with bcrypt password hashing
-- **Caching**: Redis
+- **Authentication**: JWT (PyJWT) with Argon2 password hashing, refresh-token rotation
+- **Caching**: Redis (with circuit breaker)
+- **Background tasks**: Celery (with in-process fallback)
 - **HTTP Client**: httpx
 - **Testing**: pytest, httpx
 
@@ -46,8 +53,8 @@ ott-content-aggregator-api/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-org/ott-content-aggregator-api.git
-   cd ott-content-aggregator-api
+   git clone https://github.com/tripathimayank119-create/OTT-Project.git
+   cd OTT-Project
    ```
 
 2. **Create a virtual environment**

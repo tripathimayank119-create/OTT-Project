@@ -3,7 +3,6 @@ import sys
 
 result = subprocess.run(
     [sys.executable, "-m", "pytest", "tests/", "-v"],
-    cwd="D:/OTT-Content-Project/OTT-content-aggregator-api",
     capture_output=True,
     text=True,
 )

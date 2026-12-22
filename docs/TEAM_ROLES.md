@@ -66,7 +66,7 @@ Six-member team structure for the OTT Content Aggregator API project.
 **Responsibilities**:
 - Implement user registration with email/password
 - JWT authentication token creation and validation
-- Password hashing with Passlib
+- Password hashing with Argon2
 - Create security dependencies (get_current_user, etc.)
 - Implement protected routes and endpoint security
 - Handle token refresh and logout
@@ -159,7 +159,7 @@ Six-member team structure for the OTT Content Aggregator API project.
 - QA and bug reporting
 
 **Key Deliverables**:
-- Sync tasks in `app/tasks/sync_tasks.py`
+- Sync tasks in `app/workers/tasks.py`
 - Pytest conftest.py and test files
 - API tests with HTTPX
 - Test coverage reports

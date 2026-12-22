@@ -169,17 +169,17 @@ SECRET_KEY = "super-secret-that-should-not-be-committed"
 ```
 
 ### Password Hashing
-- Use Passlib or bcrypt for password hashing
+- Use Argon2 (argon2-cffi) for password hashing
 - Never store plaintext passwords
 - Use appropriate work factors
 
 ```python
 # Good
-from passlib.context import CryptContext
+from argon2 import PasswordHasher
 
-pwd_context = CryptContext(schemes=["auto"], deprecated="auto")
-hashed = pwd_context.hash("plaintext_password")
-verified = pwd_context.verify("entered_password", hashed)
+ph = PasswordHasher()
+hashed = ph.hash("plaintext_password")
+verified = ph.verify(hashed, "entered_password")
 ```
 
 ### JWT Token Security

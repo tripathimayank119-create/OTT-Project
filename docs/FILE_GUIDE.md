@@ -196,7 +196,7 @@ This document explains the purpose and responsibilities of every major Python fi
 ### `app/services/auth_service.py`
 - **Purpose**: Authentication business logic.
 - **Implementation**: `AuthService` class with `register()` and `login()` methods handling user registration, password hashing, and JWT token generation.
-- **Dependencies**: `core/security.py`, `repositories/user_repository.py`, `schemas/user.py`, `passlib` for password hashing.
+- **Dependencies**: `core/security.py`, `repositories/user_repository.py`, `schemas/user.py`, `argon2-cffi` for password hashing.
 - **Responsible**: Authentication & Security Developer (Member 3).
 - **Week**: Week 2.
 
@@ -247,32 +247,29 @@ This document explains the purpose and responsibilities of every major Python fi
 - **Responsible**: Database Engineer (Member 2).
 - **Week**: Week 1.
 
-### `app/tasks/__init__.py`
-- **Purpose**: Root package file for the `tasks` module.
+### `app/workers/__init__.py`
+- **Purpose**: Root package file for the `workers` module.
 - **Implementation**: Empty file.
-- **Dependencies**: None.
 
-### `app/tasks/sync_tasks.py`
-- **Purpose**: Background sync tasks for OTT platform data simulation.
-- **Implementation**: `sync_ott_data()` async function using FastAPI BackgroundTasks to simulate external OTT platform synchronization.
+### `app/workers/celery_app.py`
+- **Purpose**: Celery application instance and configuration.
+- **Implementation**: Celery app with broker/result backends from settings, bounded transport timeouts.
+- **Dependencies**: `core/config.py`.
+- **Week**: Week 4.
+
+### `app/workers/tasks.py`
+- **Purpose**: Celery background tasks (OTT platform data sync).
+- **Implementation**: `sync_ott_platforms()` Celery task wrapping `services/sync_service.py`.
 - **Dependencies**: `services/sync_service.py`.
 - **Responsible**: Background Tasks & QA Developer (Member 6).
 - **Week**: Week 4.
 
-### `app/utils/__init__.py`
-- **Purpose**: Root package file for the `utils` module.
-- **Implementation**: Empty file.
-- **Dependencies**: None.
+### `app/workers/store.py`
+- **Purpose**: Celery result store helpers.
+- **Dependencies**: `workers/celery_app.py`.
 
-### `app/utils/pagination.py`
-- **Purpose**: Pagination utility functions and models.
-- **Implementation**:
-  - `PaginationParams`: Pydantic model for skip/limit parameters.
-  - `PaginationResponse`: Pydantic response model with items, total, page, per_page, total_pages.
-  - `paginate()`: Function to calculate pagination metadata and slice items.
-- **Dependencies**: None.
-- **Responsible**: Backend Architect (Team Lead).
-- **Week**: Week 3.
+### `app/utils/__init__.py` (removed)
+- Previously contained pagination helpers; pagination now lives in `api/v1/endpoints/` and `schemas/`.
 
 ## Core Folders
 

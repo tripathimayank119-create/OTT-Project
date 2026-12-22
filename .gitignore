@@ -29,4 +29,13 @@ venv/
 *.log
 .pytest_cache/
 
+# Local one-off artifacts (kept on disk, not part of the app)
+*.zip
+Project_Report/
+AUDIT_PHASE1.md
+generate_report.py
+list_structure.py
+move_large_files.py
+remove_duplicates.py
+
 
